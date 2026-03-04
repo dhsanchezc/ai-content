@@ -43,6 +43,7 @@ rm src/app.controller.spec.ts
 rm src/app.service.ts
 rm src/ai-content/ai-content.controller.spec.ts
 rm src/ai-content/ai-content.service.spec.ts
+rm -rf src/ai-content/entities
 rm -rf test
 ```
 
