@@ -9,6 +9,8 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
+    env_file:
+      - .env
     environment:
       MONGODB_URI: mongodb://admin:admin123@mongo:27017/ai_content?authSource=admin
     ports:

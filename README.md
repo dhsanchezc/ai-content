@@ -86,6 +86,35 @@ MONGODB_URI=mongodb://localhost:27017/ai_content
 - **If you run with Docker Compose:** the value is already set in `docker-compose.yml`
   under the `app` service `environment` section. Update it there if needed.
 
+## Mastra + Gemini (Short Setup)
+
+1. Install deps:
+
+```bash
+npm install @mastra/core @ai-sdk/google
+```
+
+2. Add your Gemini key in `.env`:
+
+```bash
+GOOGLE_GENERATIVE_AI_API_KEY=your_key_here
+```
+
+3. Minimal usage (server-side):
+
+```ts
+import { Agent } from '@mastra/core/agent';
+import { google } from '@ai-sdk/google';
+
+const agent = new Agent({
+  id: 'caption-agent',
+  name: 'caption-agent',
+  instructions: 'Improve the caption and return only the final text.',
+  model: google('gemini-2.5-flash'),
+});
+```
+
+Use `agent.generateLegacy(...)` if you see the “AI SDK v4 model not compatible with generate()” error.
 
 ## Local MongoDB With Docker (Compose)
 
