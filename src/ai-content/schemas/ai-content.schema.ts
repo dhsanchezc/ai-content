@@ -13,6 +13,12 @@ export class AiContent {
     @Prop({ required: true })
     caption: string;
 
+    @Prop({ required: false })
+    imageBase64?: string;
+
+    @Prop({ required: false })
+    imageMimeType?: string;
+
     @Prop({ type: String, enum: AiContentStatus, required: true })
     status: AiContentStatus;
 }
