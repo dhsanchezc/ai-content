@@ -4,6 +4,8 @@ import { Model } from 'mongoose';
 import { Agent } from '@mastra/core/agent';
 import { google } from '@ai-sdk/google';
 import { GoogleGenAI } from '@google/genai';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { randomUUID } from 'crypto';
 import { CreateAiContentDto } from './dto/create-ai-content.dto';
 import { UpdateAiContentDto } from './dto/update-ai-content.dto';
 import { AiContent, AiContentDocument } from './schemas/ai-content.schema';
@@ -19,11 +21,16 @@ const captionAgent = new Agent({
 @Injectable()
 export class AiContentService {
   private genAI?: GoogleGenAI;
+  private readonly s3: S3Client;
 
   constructor(
     @InjectModel(AiContent.name)
     private readonly aiContentModel: Model<AiContentDocument>,
-  ) {}
+  ) {
+    this.s3 = new S3Client({
+      region: process.env.AWS_REGION,
+    });
+  }
 
   private getGenAI() {
     if (!this.genAI) {
@@ -35,6 +42,32 @@ export class AiContentService {
       });
     }
     return this.genAI;
+  }
+
+  private getS3Bucket(): string {
+    const bucket =
+      process.env.S3_BUCKET_NAME ||
+      process.env.S3_BUCKET ||
+      process.env.AWS_S3_BUCKET;
+    if (!bucket) {
+      throw new Error(
+        'S3 bucket is not configured. Set S3_BUCKET_NAME (or S3_BUCKET/AWS_S3_BUCKET).',
+      );
+    }
+    return bucket;
+  }
+
+  private getImageExtension(mimeType?: string) {
+    switch (mimeType) {
+      case 'image/jpeg':
+        return 'jpg';
+      case 'image/png':
+        return 'png';
+      case 'image/webp':
+        return 'webp';
+      default:
+        return 'bin';
+    }
   }
 
   async create(createAiContentDto: CreateAiContentDto) {
@@ -54,10 +87,36 @@ export class AiContentService {
     const imageBase64 = imagePart?.inlineData?.data;
     const imageMimeType = imagePart?.inlineData?.mimeType;
 
+    let imageKey: string | undefined;
+    let imageBucket: string | undefined;
+    let imageRegion: string | undefined;
+
+    if (imageBase64) {
+      const bucket = this.getS3Bucket();
+      const extension = this.getImageExtension(imageMimeType);
+      const key = `ai-content/${Date.now()}-${randomUUID()}.${extension}`;
+      const body = Buffer.from(imageBase64, 'base64');
+
+      await this.s3.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: body,
+          ContentType: imageMimeType || 'application/octet-stream',
+        }),
+      );
+
+      imageKey = key;
+      imageBucket = bucket;
+      imageRegion = process.env.AWS_REGION;
+    }
+
     return this.aiContentModel.create({
       ...createAiContentDto,
       caption: improvedCaption,
-      imageBase64,
+      imageKey,
+      imageBucket,
+      imageRegion,
       imageMimeType,
     });
   }

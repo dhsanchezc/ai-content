@@ -14,7 +14,13 @@ export class AiContent {
     caption: string;
 
     @Prop({ required: false })
-    imageBase64?: string;
+    imageKey?: string;
+
+    @Prop({ required: false })
+    imageBucket?: string;
+
+    @Prop({ required: false })
+    imageRegion?: string;
 
     @Prop({ required: false })
     imageMimeType?: string;
